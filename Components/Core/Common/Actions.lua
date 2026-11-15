@@ -79,9 +79,10 @@ local function UpdateActionSlots()
             if baseId then
                 spells[baseId] = true
                 MapSpellToAction(baseId, action)
+                local baseName = strlowerCache[GetSpellName(baseId)]
                 if baseName then
-                    local baseName = strlowerCache[GetSpellName(baseId)]
                     MapSpellToAction(baseName, action)
+                    spells[baseName] = true
                 end
             end
 

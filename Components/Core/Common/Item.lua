@@ -27,6 +27,16 @@ local IsEquippedItem = C_Item and C_Item.IsEquippedItem or IsEquippedItem
 local GetItemCount = C_Item and C_Item.GetItemCount or GetItemCount
 local GetItemIcon = C_Item and C_Item.GetItemIconByID or GetItemIcon
 local IsItemInRange = C_Item and C_Item.IsItemInRange or IsItemInRange
+if TMW.wowMajor >= 10 or TMW.isForever then
+	-- Protected in combat unless the unit is an enemy. Callers treat nil as in range.
+	local IsItemInRange_old = IsItemInRange
+	IsItemInRange = function(item, unit)
+		if InCombatLockdown() and not UnitCanAttack("player", unit) then
+			return nil
+		end
+		return IsItemInRange_old(item, unit)
+	end
+end
 local GetItemCooldown = (C_Item and C_Item.GetItemCooldown) or (C_Container and C_Container.GetItemCooldown) or GetItemCooldown
 local GetItemSpell = C_Item and C_Item.GetItemSpell or GetItemSpell
 

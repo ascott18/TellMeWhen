@@ -234,9 +234,9 @@ end
 -- differs from the content, and the interface version is what identifies it: 1.60, where
 -- Classic Era is 1.15. Dragonflight is the generation its trait trees belong to
 -- (Enum.TraitConfigType.CamelotCombat).
-TMW.isCamelot = interfaceVersion >= 16000 and interfaceVersion < 20000
+TMW.isForever = interfaceVersion >= 16000 and interfaceVersion < 20000
 
-local specSystemExpansionLevel = TMW.isCamelot and LE_EXPANSION_DRAGONFLIGHT or classicExpansionLevel
+local specSystemExpansionLevel = TMW.isForever and LE_EXPANSION_DRAGONFLIGHT or classicExpansionLevel
 
 function TMW.SpecSystemAtLeast(expansionLevel)
 	return specSystemExpansionLevel >= expansionLevel
