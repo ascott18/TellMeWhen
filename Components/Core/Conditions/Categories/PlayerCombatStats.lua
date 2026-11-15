@@ -369,7 +369,8 @@ ConditionCategory:RegisterCondition(30.5, "MELEEAP", {
 })
 
 
-if MAX_SPELL_SCHOOLS ~= 7 then
+-- Classic clients don't define MAX_SPELL_SCHOOLS.
+if MAX_SPELL_SCHOOLS and MAX_SPELL_SCHOOLS ~= 7 then
 	TMW:Error("MAX_SPELL_SCHOOLS has changed, so the spell school dependent conditions need updating")
 end
 local GetSpellBonusDamage = GetSpellBonusDamage
