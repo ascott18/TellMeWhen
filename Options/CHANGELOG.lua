@@ -10,6 +10,8 @@ TMW.CHANGELOG = [==[
 * Fix power checks sometimes not updating for spells on the action bar under a replaced spell's name (#2511).
 * Fix ADDON_ACTION_BLOCKED errors from item range checks on friendly units in combat (#2511).
 * Fix Buff/Debuff and Missing Buffs/Debuffs icons with "Hide while secret" sometimes staying hidden after combat ends.
+* Fix group Specialization settings in Classic Forever showing the class instead of the talent trees.
+* Fix the Spell Learned condition not working with spell IDs (#2519).
 
 ## v12.1.5
 * Forever and ever and ever and ever and ever

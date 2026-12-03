@@ -44,6 +44,9 @@ Env.GetSpellCastCount = GetSpellCastCount
 
 local GetSpellName = TMW.GetSpellName
 local GetSpellInfo = TMW.GetSpellInfo
+local IsPlayerSpell = _G.IsPlayerSpell or function(spellID)
+	return C_SpellBook.IsSpellKnown(spellID, Enum.SpellBookSpellBank.Player)
+end
 
 local GetItemCooldown = GetItemCooldown or (C_Item and C_Item.GetItemCooldown) or (C_Container and C_Container.GetItemCooldown)
 
@@ -331,11 +334,14 @@ ConditionCategory:RegisterCondition(2.95, "SPELL_LEARNED", {
 	icon = 237558,
 	tcoords = CNDT.COMMON.standardtcoords,
 	Env = {
-		GetSpellName = TMW.GetSpellName
+		IsSpellLearned = function(spell, spellName)
+			-- In Classic SoD, IsPlayerSpell doesn't work for rune abilities (always returns false).
+			-- However, GetSpellInfo with a name input only returns the player's spells.
+			-- The name lookup fails for spells given by ID, so those go through IsPlayerSpell.
+			return (type(spell) == "number" and IsPlayerSpell(spell)) or GetSpellName(spellName)
+		end,
 	},
-	-- In Classic SoD, IsPlayerSpell doesn't work for rune abilities (always returns false).
-	-- However, GetSpellInfo with a name input only returns the player's spells.
-	funcstr = [[BOOLCHECK( GetSpellName(c.Spells.FirstString) )]],
+	funcstr = [[BOOLCHECK( IsSpellLearned(c.Spells.First, c.Spells.FirstString) )]],
 	events = function(ConditionObject, c)
 		return
 			ConditionObject:GenerateNormalEventString("SPELLS_CHANGED")
