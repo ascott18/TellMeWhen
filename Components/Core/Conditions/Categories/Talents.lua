@@ -105,7 +105,8 @@ ConditionCategory:RegisterCondition(0.1,  "UNITSPEC", {
 					local specID, spec, desc, icon = TMW.GetSpecializationInfoForClassID(classID, j)
 					specNameToRole[class][spec] = specID
 					t[specID] = {
-						order = specID,
+						-- Forever's spec IDs are tree group IDs, which aren't in class or tree order.
+						order = TMW.isForever and classID * 100 + j or specID,
 						text = PLAYER_CLASS:format(RAID_CLASS_COLORS[class].colorStr, spec, LOCALIZED_CLASS_NAMES_MALE[class]),
 						icon = icon,
 						tcoords = CNDT.COMMON.standardtcoords
@@ -296,6 +297,8 @@ ConditionCategory:RegisterSpacer(6)
 
 
 -- Dual Spec
+-- Forever only has GetActiveTalentGroup if Blizzard's deprecation fallbacks are loaded.
+local GetActiveTalentGroup = GetActiveTalentGroup or (TMW.isForever and C_SpecializationInfo.GetActiveSpecGroup)
 if GetActiveTalentGroup then
 	ConditionCategory:RegisterCondition(7,	 "SPEC", {
 		text = L["UIPANEL_SPEC"],
@@ -397,6 +400,14 @@ ConditionCategory:RegisterCondition(8.1, "TREEROLE2", {
 				ConditionObject:GenerateNormalEventString("PLAYER_TALENT_UPDATE"),
 				ConditionObject:GenerateNormalEventString("ACTIVE_TALENT_GROUP_CHANGED"),
 				ConditionObject:GenerateNormalEventString("TALENT_GROUP_ROLE_CHANGED")
+		elseif TMW.isForever then
+			-- The role follows the tree with the most points, and the tank stance, form or buff.
+			return
+				ConditionObject:GenerateNormalEventString("PLAYER_TALENT_UPDATE"),
+				ConditionObject:GenerateNormalEventString("TRAIT_CONFIG_UPDATED"),
+				ConditionObject:GenerateNormalEventString("ACTIVE_TALENT_GROUP_CHANGED"),
+				ConditionObject:GenerateNormalEventString("UPDATE_SHAPESHIFT_FORM"),
+				ConditionObject:GenerateNormalEventString("UNIT_AURA", "player")
 		elseif UnitHasEffectivelyTankAura then
 			-- The role follows the tank stance, form or buff, so watch those too.
 			return
@@ -485,7 +496,7 @@ if TMW.SpecSystemAtLeast(LE_EXPANSION_DRAGONFLIGHT) then
 		if C_ClassTalents.GetStarterBuildActive() then
 			loadoutName = TALENT_FRAME_DROP_DOWN_STARTER_BUILD
 		else
-			local spec = TMW.GetCurrentSpecializationID()
+			local spec = TMW.GetLoadoutSpecIDs()[1]
 			local realLoadout = spec and C_ClassTalents.GetLastSelectedSavedConfigID(spec)
 			if realLoadout then
 				local realConfigInfo = C_Traits.GetConfigInfo(realLoadout)

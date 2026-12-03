@@ -1609,14 +1609,15 @@ end
 
 
 
-if TMW.SpecSystemAtMost(LE_EXPANSION_CATACLYSM) then
+-- Forever's specs are Classic's three talent trees, even though its talents are trait trees.
+if TMW.SpecSystemAtMost(LE_EXPANSION_CATACLYSM) or TMW.isForever then
 	-- Cata-and-earlier style specs (pick and choose talents, dual spec):
 
 	local GetTalentTreeRoles = GetTalentTreeRoles
-	local GetActiveTalentGroup = GetActiveTalentGroup
+	local GetActiveTalentGroup = GetActiveTalentGroup or (C_SpecializationInfo and C_SpecializationInfo.GetActiveSpecGroup)
 	local GetTalentTabInfo = GetTalentTabInfo
 	local GetTalentGroupRole = GetTalentGroupRole
-	
+
 	function TMW.GetNumSpecializations()
 		return 3
 	end
@@ -1627,6 +1628,9 @@ if TMW.SpecSystemAtMost(LE_EXPANSION_CATACLYSM) then
 
 	function TMW.GetTalentQueries(specFilter)
 		local ret = {}
+		if TMW.isForever then
+			return pairs(ret)
+		end
 		for spec = 1, TMW.GetNumSpecializations() do
 			if not specFilter or specFilter == spec then
 				for i = 1, MAX_NUM_TALENTS do
@@ -1689,12 +1693,115 @@ if TMW.SpecSystemAtMost(LE_EXPANSION_CATACLYSM) then
 		end
 
 		local activeSpec = GetActiveTalentGroup()
-		if not activeSpec or activeSpec == 0 then
+		if not activeSpec or activeSpec == 0 or not GetTalentGroupRole then
 			return "DAMAGER"
 		end
 
-	
+
 		return GetTalentGroupRole(activeSpec) or "DAMAGER"
+	end
+
+	if TMW.isForever then
+		-- Forever's spec APIs only know the class. The three trees are groups in the class's trait tree,
+		-- and the spec ID we store for each is its group ID.
+		local GetClassSpecInfo = TMW.GetSpecializationInfoForClassID
+		local playerClassID = select(3, UnitClass("player"))
+		local groupsByClassID = {}
+
+		local function GetGroupsForClassID(classID)
+			local groups = groupsByClassID[classID]
+			if groups then return groups end
+
+			local classSpecID = GetClassSpecInfo(classID, 1)
+			local treeID = classSpecID and C_ClassTalents.GetTraitTreeForSpec(classSpecID)
+			if not treeID then return {} end
+
+			groups = C_Traits.GetGroupDisplayInfoByTreeID(treeID)
+			if not groups or #groups == 0 then return {} end
+
+			sort(groups, function(a, b) return a.orderIndex < b.orderIndex end)
+			groupsByClassID[classID] = groups
+			return groups
+		end
+
+		local function GetGroups()
+			return GetGroupsForClassID(playerClassID)
+		end
+
+		function TMW.GetNumSpecializationsForClassID(classID)
+			return #GetGroupsForClassID(classID)
+		end
+
+		function TMW.GetSpecializationInfoForClassID(classID, index)
+			local group = GetGroupsForClassID(classID)[index]
+			if not group then return end
+			return group.groupID, group.displayName, nil, group.icon
+		end
+
+		function TMW.GetNumSpecializations()
+			return #GetGroups()
+		end
+
+		function TMW.GetSpecializationInfo(index)
+			return TMW.GetSpecializationInfoForClassID(playerClassID, index)
+		end
+
+		-- Loadouts are saved under the class's real spec ID.
+		function TMW.GetLoadoutSpecIDs()
+			return { (GetClassSpecInfo(playerClassID, 1)) }
+		end
+
+		function TMW.GetCurrentSpecialization()
+			local configID = C_ClassTalents.GetActiveConfigID()
+			local trees = GetGroups()
+			if not configID or #trees == 0 then return end
+
+			local groupIDs = {}
+			for i, group in ipairs(trees) do
+				groupIDs[i] = group.groupID
+			end
+
+			local spentByGroupID = {}
+			for _, groupInfo in ipairs(C_Traits.GetGroupCurrencyInfo(configID, groupIDs) or {}) do
+				local currencyInfo = groupInfo.currencyInfos and groupInfo.currencyInfos[1]
+				spentByGroupID[groupInfo.traitNodeGroupID] = currencyInfo and currencyInfo.spent or 0
+			end
+
+			local biggest = 0
+			local spec
+			for i, group in ipairs(trees) do
+				local spent = spentByGroupID[group.groupID] or 0
+				if spent > biggest then
+					biggest = spent
+					spec = i
+				end
+			end
+
+			return spec
+		end
+
+		function TMW.GetCurrentSpecializationID()
+			local spec = TMW.GetCurrentSpecialization()
+			if not spec then return end
+			return TMW.GetSpecializationInfo(spec)
+		end
+
+		-- Trees have no role in the API. Keyed by the tree's skill line; anything else is DAMAGER.
+		local skillLineRoles = {
+			[257] = "TANK", -- Warrior Protection
+			[267] = "TANK", -- Paladin Protection
+			[594] = "HEALER", -- Paladin Holy
+			[613] = "HEALER", -- Priest Discipline
+			[56]  = "HEALER", -- Priest Holy
+			[374] = "HEALER", -- Shaman Restoration
+			[573] = "HEALER", -- Druid Restoration
+		}
+
+		function TMW.GetCurrentSpecializationRole()
+			local spec = TMW.GetCurrentSpecialization()
+			local group = spec and GetGroups()[spec]
+			return group and skillLineRoles[group.skillLineID] or "DAMAGER"
+		end
 	end
 else
 	-- MOP+ style specs (pick a talent tree):
@@ -1705,8 +1812,21 @@ else
 	TMW.GetNumSpecializationsForClassID = GetNumSpecializationsForClassID
 	TMW.GetCurrentSpecialization = GetSpecialization
 	TMW.GetSpecializationInfo = GetSpecializationInfo
-	function TMW.GetCurrentSpecializationID() 
+	function TMW.GetCurrentSpecializationID()
 		return GetSpecializationInfo(GetSpecialization())
+	end
+
+	-- Spec IDs that talent loadouts are saved under: the current spec, or with all, every spec.
+	function TMW.GetLoadoutSpecIDs(all)
+		if not all then
+			return { (TMW.GetCurrentSpecializationID()) }
+		end
+
+		local ret = {}
+		for i = 1, TMW.GetNumSpecializations() do
+			ret[i] = TMW.GetSpecializationInfo(i)
+		end
+		return ret
 	end
 	function TMW.GetCurrentSpecializationRole()
 		-- Watch for PLAYER_SPECIALIZATION_CHANGED for changes to this func's return, and to

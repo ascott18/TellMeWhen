@@ -143,8 +143,9 @@ if TMW.SpecSystemAtLeast(LE_EXPANSION_DRAGONFLIGHT) then
 		tinsert(self.table, TALENT_FRAME_DROP_DOWN_STARTER_BUILD)
 		tinsert(self.table, TALENT_FRAME_DROP_DOWN_DEFAULT)
 
-		for i = TMW.GetNumSpecializations(), 1, -1 do
-			local specID = TMW.GetSpecializationInfo(i)
+		local specIDs = TMW.GetLoadoutSpecIDs(true)
+		for i = #specIDs, 1, -1 do
+			local specID = specIDs[i]
 			for _, configId in pairs(C_ClassTalents.GetConfigIDsBySpecID(specID)) do
 				local config = C_Traits.GetConfigInfo(configId)
 				if config and config.name then
