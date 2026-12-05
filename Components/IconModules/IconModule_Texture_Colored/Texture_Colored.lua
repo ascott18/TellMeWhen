@@ -86,11 +86,15 @@ function Texture_Colored:STATE(icon, stateData)
 		local falseC = TMW:StringToCachedColorMixin(stateData.falseState.Color)
 
 		self.texture:SetVertexColorFromBoolean(stateData.secretBool, trueC, falseC)
-		self.texture:SetDesaturation(EvaluateColorValueFromBoolean(
-			stateData.secretBool,
-			trueC.flags.desaturate and 1 or 0,
-			falseC.flags.desaturate and 1 or 0
-		))
+
+		if not hassecrettag or hassecrettag(stateData.secretBool, Enum.SecretTag.Quantity) then
+			-- Inhibited by 12.2 changes. Maybe they'll go back on these though?
+			self.texture:SetDesaturation(EvaluateColorValueFromBoolean(
+				stateData.secretBool,
+				trueC.flags.desaturate and 1 or 0,
+				falseC.flags.desaturate and 1 or 0
+			))
+		end
 		
 		if LMB and ColorMSQ then
 			-- This gets set by IconModule_IconContainer_Masque

@@ -76,6 +76,7 @@ SpellCache.CONST = {
 	  [250168] = true, -- Crashes the 9.0 PTR
 	  [255616] = TMW.wowMajor == 12, -- Crashes the 12.0 Alpha
 	 [1249911] = TMW.wowMajor == 12, -- Crashes the 12.0 Alpha
+	 [1325671] = TMW.wowMajor == 12, -- Crashes the 12.2 PTR
 	 [1251535] = true, -- Crashes Forever beta
 	},
 
@@ -265,6 +266,17 @@ TMW:RegisterCallback("TMW_OPTIONS_LOADED", function()
 
 	local function SpellCacher()
 		local numToCheck = InCombatLockdown() and 10 or NumCachePerFrame
+		
+		-- -- SpellID crash debugging:
+		-- -- step 1 - uncomment print:
+		-- print(spellID)
+		-- -- step 2 - put a number a bit lower than the lowest printed ID here.
+		-- if spellID > 1324000 then
+		-- 	numToCheck = 1
+		-- end
+		-- -- step 3 - restart game, observe last printed ID.
+		-- -- step 4 - restart again, C_Spell.GetSpellTexture(1325669) the ID, incrementing till you find the crash.
+		-- -- step 5 - good job you found it. re-comment all this junk again.
 
 		for _ = 1, numToCheck do
 			spellID = spellID + 1
