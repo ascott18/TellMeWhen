@@ -7,6 +7,7 @@
 * Fix Buff/Debuff and Missing Buffs/Debuffs icons with "Hide while secret" sometimes staying hidden after combat ends.
 * Fix group Specialization settings in Classic Forever showing the class instead of the talent trees.
 * Fix the Spell Learned condition not working with spell IDs (#2519).
+* Fix hidden Cooldown Manager viewers reappearing after hiding and showing the UI, or after leaving a vehicle (#2518).
 
 ## v12.1.5
 * Forever and ever and ever and ever and ever

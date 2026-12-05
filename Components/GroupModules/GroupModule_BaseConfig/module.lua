@@ -304,6 +304,24 @@ if TMW.clientHasSecrets then
 		TMW.safecall(DrawEditModeSettings)
     end
 
+    -- The managed frame container sets its frames back to alpha 1 when the UI is shown again
+    -- (e.g. after hiding it with Alt+Z) and when an override action bar goes away. #2518
+    TMW.safecall(function()
+        local hookedContainers = {}
+        for _, viewer in pairs(viewers) do
+            local container = viewer.layoutParent
+            if container and not hookedContainers[container] then
+                hookedContainers[container] = true
+                if container.AnimInManagedFrames then
+                    hooksecurefunc(container, "AnimInManagedFrames", ApplyAllViewerOverrides)
+                end
+                if container.UpdateManagedFramesAlphaState then
+                    hooksecurefunc(container, "UpdateManagedFramesAlphaState", ApplyAllViewerOverrides)
+                end
+            end
+        end
+    end)
+
     -- A full update spans many frames and fires TMW_GROUP_SETUP_POST per group as it walks them.
     -- Groups it hasn't reached yet still hold last pass's settings, so applying mid-walk would
     -- flash the viewers on stale state. Wait for the epilogue instead.
