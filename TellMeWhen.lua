@@ -439,7 +439,8 @@ end
 
 
 
-if _G.GetSpellInfo then
+-- Prefer C_Spell: other addons can define a global GetSpellInfo that returns C_Spell's table.
+if not C_Spell.GetSpellInfo then
 	TMW.GetSpellInfo = _G.GetSpellInfo
 else
 	local C_Spell_GetSpellInfo = C_Spell.GetSpellInfo

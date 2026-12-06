@@ -1,3 +1,5 @@
+## v12.1.7
+
 ## v12.1.6
 * Fix spells showing a cooldown during the global cooldown from wand shots in Classic Forever.
 * Fix SpellUsable.lua:188 error on Classic clients (#2509).
