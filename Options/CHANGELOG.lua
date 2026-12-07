@@ -4,6 +4,7 @@ TMW.CHANGELOG_LASTVER="10.0.0"
 
 TMW.CHANGELOG = [==[
 ## v12.1.7
+* Fix Missing Buffs/Debuffs icons not updating when you die or are resurrected.
 
 ## v12.1.6
 * Fix spells showing a cooldown during the global cooldown from wand shots in Classic Forever.

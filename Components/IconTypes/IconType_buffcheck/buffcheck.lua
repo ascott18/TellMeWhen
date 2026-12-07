@@ -486,6 +486,13 @@ function Type:Setup(icon)
 			icon:RegisterEvent("TMW_AURAS_SECRECY_CHANGED")
 		end
 
+		-- Dead units are skipped, and nothing about dying or being resurrected
+		-- necessarily touches an aura, so without these the icon can sit on what it
+		-- last saw while the player was a corpse.
+		icon:RegisterSimpleUpdateEvent("PLAYER_DEAD")
+		icon:RegisterSimpleUpdateEvent("PLAYER_ALIVE")
+		icon:RegisterSimpleUpdateEvent("PLAYER_UNGHOST")
+
 		local canUsePacked, auraEvent = Auras:RequestUnits(icon.UnitSet)
 		icon.auraEvent = auraEvent
 		icon:RegisterEvent(auraEvent)
