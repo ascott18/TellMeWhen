@@ -1304,6 +1304,8 @@ function Module:ApplyOpacities()
 	-- registers the activation border animation - and nothing undid it before next setup.
 	self:ForEachUnderlayFrame(function(module, frame)
 		frame:SetAlpha(underlayAlpha * scale)
+		-- Texture_Colored falls back to this when GetAlpha comes back secret.
+		frame.tmwUnderlayAlpha = underlayAlpha * scale
 	end)
 end
 

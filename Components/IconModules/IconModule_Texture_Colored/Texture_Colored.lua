@@ -73,6 +73,22 @@ local COLOR_UNLOCKED = {
 }
 
 local EvaluateColorValueFromBoolean = C_CurveUtil and C_CurveUtil.EvaluateColorValueFromBoolean
+
+-- Desaturation from a duration's remaining time, matching secretBool = durObj:IsZero().
+-- SetDesaturation takes only Scalar secrets, and nothing turns a Toggle boolean into one.
+local desatWhenZeroCurve, desatWhenNonzeroCurve
+if C_CurveUtil and C_CurveUtil.CreateCurve then
+	local function makeCurve(zeroValue, nonzeroValue)
+		local curve = C_CurveUtil.CreateCurve()
+		curve:SetType(Enum.LuaCurveType.Step)
+		curve:AddPoint(0, zeroValue)
+		curve:AddPoint(0.001, nonzeroValue)
+		return curve
+	end
+	desatWhenZeroCurve = makeCurve(1, 0)
+	desatWhenNonzeroCurve = makeCurve(0, 1)
+end
+
 function Texture_Colored:STATE(icon, stateData)
 	local color
 	if not TMW.Locked then
@@ -87,13 +103,19 @@ function Texture_Colored:STATE(icon, stateData)
 
 		self.texture:SetVertexColorFromBoolean(stateData.secretBool, trueC, falseC)
 
-		if not hassecrettag or hassecrettag(stateData.secretBool, Enum.SecretTag.Quantity) then
-			-- Inhibited by 12.2 changes. Maybe they'll go back on these though?
-			self.texture:SetDesaturation(EvaluateColorValueFromBoolean(
-				stateData.secretBool,
-				trueC.flags.desaturate and 1 or 0,
-				falseC.flags.desaturate and 1 or 0
+		local trueDesat = trueC.flags.desaturate or false
+		local falseDesat = falseC.flags.desaturate or false
+		if trueDesat == falseDesat then
+			self.texture:SetDesaturated(trueDesat)
+		elseif not Enum.SecretCapability then
+			self.texture:SetDesaturation(EvaluateColorValueFromBoolean(stateData.secretBool, trueDesat and 1 or 0, falseDesat and 1 or 0))
+		elseif stateData.secretBoolDurObj then
+			self.texture:SetDesaturation(stateData.secretBoolDurObj:EvaluateRemainingDuration(
+				trueDesat and desatWhenZeroCurve or desatWhenNonzeroCurve
 			))
+		else
+			-- Clear it so a desaturation left over from an earlier state doesn't stick.
+			self.texture:SetDesaturated(false)
 		end
 		
 		if LMB and ColorMSQ then
@@ -124,6 +146,10 @@ function Texture_Colored:STATE(icon, stateData)
 	-- texture's alpha from outside this pipeline to hold its underlay opacity. Carry
 	-- whatever is there through rather than stamping 1 over it.
 	local alpha = self.texture:GetAlpha()
+	if issecretvalue(alpha) then
+		-- A secret alpha on an ancestor makes GetAlpha secret, and that secret can't go into SetVertexColor.
+		alpha = self.texture.tmwUnderlayAlpha or 1
+	end
 
 	if not (LMB and OnlyMSQ) then
 		self.texture:SetVertexColor(c.r, c.g, c.b, alpha)

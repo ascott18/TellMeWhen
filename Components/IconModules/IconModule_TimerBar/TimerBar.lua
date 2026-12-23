@@ -192,25 +192,11 @@ function TimerBar:UpdateValue(force)
 		local defaultColor = invertColors and self.startColor or self.completeColor
 
 		if valueCurveFunc then
-			local rCurve, gCurve, bCurve, aCurve
-			if invertColors then
-				rCurve = self.rCurveInverted
-				gCurve = self.gCurveInverted
-				bCurve = self.bCurveInverted
-				aCurve = self.aCurveInverted
-			else
-				rCurve = self.rCurve
-				gCurve = self.gCurve
-				bCurve = self.bCurve
-				aCurve = self.aCurve
-			end
-			-- NB: When a curve is not defined, it means that all steps on it are equal,
-			-- so we can just use the default color component. 
-			local r = rCurve and valueCurveFunc(rCurve) or defaultColor.r
-			local g = gCurve and valueCurveFunc(gCurve) or defaultColor.g
-			local b = bCurve and valueCurveFunc(bCurve) or defaultColor.b
-			local a = aCurve and valueCurveFunc(aCurve) or defaultColor.a
-			self.texture:SetVertexColor(r, g, b, a)
+			local colorCurve = invertColors and self.colorCurveInverted or self.colorCurve
+			-- No curve means a flat color.
+			-- A plain Curve's output can't go into SetVertexColor (it lacks the Color capability); a ColorCurve's can.
+			local color = colorCurve and valueCurveFunc(colorCurve) or defaultColor
+			self.texture:SetVertexColor(color:GetRGBA())
 
 			if Invert and durObj then
 				-- This is the only way to set the bar to "full" when the duration is zero/expired.
@@ -352,22 +338,18 @@ function TimerBar:UpdateStatusBarImmediate(percent)
 end
 
 
-local function CreateColorCurves(completeValue, halfValue, startValue)
-	if completeValue == halfValue and halfValue == startValue then
-		return nil, nil
-	end
-	
-	local curve = C_CurveUtil.CreateCurve()
+local function CreateColorCurves(completeColor, halfColor, startColor)
+	local curve = C_CurveUtil.CreateColorCurve()
 	curve:SetType(Enum.LuaCurveType.Linear)
-	curve:AddPoint(0, completeValue)
-	curve:AddPoint(0.5, halfValue)
-	curve:AddPoint(1, startValue)
+	curve:AddPoint(0, completeColor)
+	curve:AddPoint(0.5, halfColor)
+	curve:AddPoint(1, startColor)
 	
-	local curveInverted = C_CurveUtil.CreateCurve()
+	local curveInverted = C_CurveUtil.CreateColorCurve()
 	curveInverted:SetType(Enum.LuaCurveType.Linear)
-	curveInverted:AddPoint(0, startValue)
-	curveInverted:AddPoint(0.5, halfValue)
-	curveInverted:AddPoint(1, completeValue)
+	curveInverted:AddPoint(0, startColor)
+	curveInverted:AddPoint(0.5, halfColor)
+	curveInverted:AddPoint(1, completeColor)
 	
 	return curve, curveInverted
 end
@@ -460,15 +442,9 @@ function TimerBar:SetColors(startColor, halfColor, completeColor)
 	if C_CurveUtil then
 		if self.flatColor then
 			-- Clear any curves a previous gradient left behind.
-			self.rCurve, self.rCurveInverted = nil, nil
-			self.gCurve, self.gCurveInverted = nil, nil
-			self.bCurve, self.bCurveInverted = nil, nil
-			self.aCurve, self.aCurveInverted = nil, nil
+			self.colorCurve, self.colorCurveInverted = nil, nil
 		else
-			self.rCurve, self.rCurveInverted = CreateColorCurves(completeColor.r, halfColor.r, startColor.r)
-			self.gCurve, self.gCurveInverted = CreateColorCurves(completeColor.g, halfColor.g, startColor.g)
-			self.bCurve, self.bCurveInverted = CreateColorCurves(completeColor.b, halfColor.b, startColor.b)
-			self.aCurve, self.aCurveInverted = CreateColorCurves(completeColor.a, halfColor.a, startColor.a)
+			self.colorCurve, self.colorCurveInverted = CreateColorCurves(completeColor, halfColor, startColor)
 		end
 	end
 end

@@ -229,6 +229,7 @@ if TMW.clientHasSecrets then
 					if not cooldown.isOnGCD then
 						state = {
 							secretBool = durObj:IsZero(),
+							secretBoolDurObj = durObj,
 							trueState = icon.States[STATE_USABLE],
 							falseState = icon.States[STATE_UNUSABLE]
 						}

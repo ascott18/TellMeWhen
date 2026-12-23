@@ -322,6 +322,15 @@ function CooldownSweep:SetupForIcon(icon)
 end
 
 if TMW.clientHasSecrets then
+	-- Clamps charges to 0/1 alpha. SetAlpha needs the Color capability, which charges lack.
+	local chargesAlphaCurve
+	if C_CurveUtil.CreateColorCurve then
+		chargesAlphaCurve = C_CurveUtil.CreateColorCurve()
+		chargesAlphaCurve:SetType(Enum.LuaCurveType.Step)
+		chargesAlphaCurve:AddPoint(0, CreateColor(1, 1, 1, 0))
+		chargesAlphaCurve:AddPoint(1, CreateColor(1, 1, 1, 1))
+	end
+
 	function CooldownSweep:UpdateCooldown()
 		local cd = self.cooldown
 		local cd2 = self.cooldown2
@@ -358,7 +367,12 @@ if TMW.clientHasSecrets then
 				cd2:SetAlpha(1)
 			else
 				-- Show if we have charges, hide if fully on cooldown
-				cd2:SetAlpha(self.charges)
+				local charges = self.charges
+				if chargesAlphaCurve and issecretvalue(charges) then
+					cd2:SetAlpha(chargesAlphaCurve:Evaluate(charges).a)
+				else
+					cd2:SetAlpha(charges)
+				end
 			end
 		end
 	end

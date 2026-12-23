@@ -43,7 +43,6 @@ local getPowerCurveFunc = TMW:MakeNArgFunctionCached(2, function(unit, powerType
 end)
 
 -- Helper to create a step curve with three zones for value thresholds
-local CreateCurve = C_CurveUtil and C_CurveUtil.CreateCurve
 local CreateColorCurve = C_CurveUtil and C_CurveUtil.CreateColorCurve
 
 local function createThreeZoneCurve(CreateCurve, minPct, maxPct, lowVal, okVal, highVal)
@@ -338,7 +337,7 @@ function Type:HandleYieldedInfo(icon, iconToSet, unit, value, maxValue, valueCol
 				-- Secret values: evaluate pre-created curves, storing results in state
 				state = {
 					valueThresholdState = true,
-					Alpha = valueCurveFunc(icon.thresholdAlphaCurve),
+					Alpha = valueCurveFunc(icon.thresholdAlphaCurve).a,
 					Color = valueCurveFunc(icon.thresholdColorCurve),
 					Desaturation = valueCurveFunc(icon.thresholdDesatCurve),
 				}
@@ -390,14 +389,19 @@ function Type:Setup(icon)
 		local okState = icon.States[STATE_UNITFOUND]
 		local highState = icon.States[maxEnabled and STATE_VALUE_HIGH or STATE_UNITFOUND]
 
-		icon.thresholdAlphaCurve = createThreeZoneCurve(CreateCurve, minPct, maxPct, lowState.Alpha, okState.Alpha, highState.Alpha)
+		-- Alpha rides in a ColorCurve's alpha channel: a plain Curve's output lacks the Color capability SetAlpha requires.
+		icon.thresholdAlphaCurve = createThreeZoneCurve(CreateColorCurve, minPct, maxPct,
+			CreateColor(1, 1, 1, lowState.Alpha),
+			CreateColor(1, 1, 1, okState.Alpha),
+			CreateColor(1, 1, 1, highState.Alpha)
+		)
 
 		local lowColor = TMW:StringToCachedColorMixin(lowState.Color)
 		local okColor = TMW:StringToCachedColorMixin(okState.Color)
 		local highColor = TMW:StringToCachedColorMixin(highState.Color)
 		icon.thresholdColorCurve = createThreeZoneCurve(CreateColorCurve, minPct, maxPct, lowColor, okColor, highColor)
 
-		icon.thresholdDesatCurve = createThreeZoneCurve(CreateCurve, minPct, maxPct,
+		icon.thresholdDesatCurve = createThreeZoneCurve(C_CurveUtil.CreateCurve, minPct, maxPct,
 			lowColor.flags.desaturate and 1 or 0,
 			okColor.flags.desaturate and 1 or 0,
 			highColor.flags.desaturate and 1 or 0
