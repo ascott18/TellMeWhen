@@ -322,9 +322,10 @@ function CooldownSweep:SetupForIcon(icon)
 end
 
 if TMW.clientHasSecrets then
-	-- Clamps charges to 0/1 alpha. SetAlpha needs the Color capability, which charges lack.
+	-- 12.2+: clamps charges to 0/1 alpha. SetAlpha needs the Color capability, which charges lack.
+	-- Before 12.2, SetAlpha takes the secret directly and Evaluate rejects it.
 	local chargesAlphaCurve
-	if C_CurveUtil.CreateColorCurve then
+	if Enum.SecretCapability then
 		chargesAlphaCurve = C_CurveUtil.CreateColorCurve()
 		chargesAlphaCurve:SetType(Enum.LuaCurveType.Step)
 		chargesAlphaCurve:AddPoint(0, CreateColor(1, 1, 1, 0))
