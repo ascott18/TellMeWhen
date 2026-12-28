@@ -682,6 +682,7 @@ local registeredUnits = {}
 local registeredUnitSets = {}
 
 function Auras:RequestUnits(unitSet)
+    local _
     if type(unitSet) == "string" then
         -- Allow a unit string to be passed directly.
         _, unitSet = TMW:GetUnits(nil, unitSet)

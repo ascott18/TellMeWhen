@@ -124,7 +124,7 @@ local MainTab = IE:RegisterTab("MAIN", "MAIN", "Main", 1)
 MainTab:SetTexts(L["UIPANEL_MAINOPT"], L["ADDONSETTINGS_DESC"])
 
 local HistorySet = TMW.C.HistorySet:New("MAIN")
-profileHistories = setmetatable({}, {
+local profileHistories = setmetatable({}, {
 	__index = function(self, key)
 		self[key] = {}
 		return self[key]
@@ -265,7 +265,7 @@ function IE:ProcessChangelogData()
 
 	local subStart, subEnd = 0, 0
 	repeat
-		local done
+		local done, endH1
 
 		-- Find the start of a version
 		subStart, endH1 = log:find("<h1>", subEnd)
