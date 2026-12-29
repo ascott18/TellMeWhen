@@ -132,7 +132,7 @@ local function ICD_OnEvent(icon, event, ...)
 	local valid, spellID, spellName, _
 	
 	if event == "COMBAT_LOG_EVENT_UNFILTERED" then
-		local cevent, sourceGUID
+		local cevent, sourceGUID, destGUID
 		_, cevent, _, sourceGUID, _, _, _, destGUID, _, _, _, spellID, spellName = CombatLogGetCurrentEventInfo()
 
 		valid = (sourceGUID == pGUID or (noSource[spellID] and destGUID == pGUID)) and (

@@ -98,6 +98,7 @@ local function ConditionIcon_OnUpdate(icon, time)
 			local status = unitStatus[unit]
 
 			local state = succeeded and STATE_SUCCEED or STATE_FAIL
+			local d, start, duration
 			if succeeded and not status.succeeded and icon.ConditionDurEnabled then
 				-- Start the timer on the icon if the conditions just began succeeding.
 				d = icon.ConditionDur
