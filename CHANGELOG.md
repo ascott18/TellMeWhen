@@ -1,5 +1,6 @@
 ## v12.1.7
 * Fix Missing Buffs/Debuffs icons not updating when you die or are resurrected.
+* Make item cooldowns respect recovery rate modifiers, matching spell cooldown behavior.
 * Fixes for WoW 12.2
 
 ## v12.1.6

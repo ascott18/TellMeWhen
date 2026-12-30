@@ -121,7 +121,7 @@ local function ItemCooldown_OnUpdate(icon, time)
 
 
 	-- These variables will hold all the attributes that we pass to SetInfo().
-	local inrange, equipped, start, duration, enable, count
+	local inrange, equipped, start, duration, enable, modRate, count
 
 	local numChecked = 1
 
@@ -129,7 +129,7 @@ local function ItemCooldown_OnUpdate(icon, time)
 		local item = Items[i]
 		numChecked = i
 
-		start, duration, enable = item:GetCooldown()
+		start, duration, enable, modRate = item:GetCooldown()
 
 		if duration then
 			if enable == 0 or enable == false then
@@ -151,10 +151,10 @@ local function ItemCooldown_OnUpdate(icon, time)
 			if equipped and inrange and (enable == 1 or enable == true) and (duration == 0 or OnGCD(duration)) then
 				-- This item is usable. Set the attributes and then stop.
 
-				icon:SetInfo("state; texture; start, duration; stack, stackText; spell",
+				icon:SetInfo("state; texture; start, duration, modRate; stack, stackText; spell",
 					STATE_USABLE,
 					item:GetIcon() or "Interface\\Icons\\INV_Misc_QuestionMark",
-					start, duration,
+					start, duration, modRate,
 					count, icon.EnableStacks and count,
 					item:GetID()
 				)
@@ -186,7 +186,7 @@ local function ItemCooldown_OnUpdate(icon, time)
 	-- otherwise reuse the values obtained above since they are just for the first one
 
 	if numChecked > 1 then
-		start, duration, enable = item2:GetCooldown()
+		start, duration, enable, modRate = item2:GetCooldown()
 
 		inrange, count = true, item2:GetCount()
 		if RangeCheck then
@@ -202,10 +202,10 @@ local function ItemCooldown_OnUpdate(icon, time)
 			start, duration = 0, 0
 		end
 		
-		icon:SetInfo("state; texture; start, duration; stack, stackText; spell",
+		icon:SetInfo("state; texture; start, duration, modRate; stack, stackText; spell",
 			not inrange and STATE_UNUSABLE_NORANGE or STATE_UNUSABLE,
 			item2:GetIcon(),
-			start, duration,
+			start, duration, modRate,
 			count, icon.EnableStacks and count,
 			item2:GetID()
 		)

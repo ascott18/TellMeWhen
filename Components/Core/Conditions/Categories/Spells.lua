@@ -48,7 +48,6 @@ local IsPlayerSpell = _G.IsPlayerSpell or function(spellID)
 	return C_SpellBook.IsSpellKnown(spellID, Enum.SpellBookSpellBank.Player)
 end
 
-local GetItemCooldown = GetItemCooldown or (C_Item and C_Item.GetItemCooldown) or (C_Container and C_Container.GetItemCooldown)
 
 function Env.CooldownDuration(spell, gcdAsUnusable)
 	if spell == "gcd" then
@@ -643,9 +642,9 @@ ConditionCategory:RegisterCondition(6,	 "GCD", {
 ConditionCategory:RegisterSpacer(10)
 
 function Env.ItemCooldownDuration(itemID)
-	local start, duration = GetItemCooldown(itemID)
+	local start, duration, _, modRate = TMW.GetItemCooldown(itemID)
 	if duration then
-		return ((duration == 0 or OnGCD(duration)) and 0) or (duration - (TMW.time - start))
+		return ((duration == 0 or OnGCD(duration)) and 0) or ((duration - (TMW.time - start)) / (modRate or 1))
 	end
 	return 0
 end
@@ -669,8 +668,8 @@ ConditionCategory:RegisterCondition(11,	 "ITEMCD", {
 			ConditionObject:GenerateNormalEventString("BAG_UPDATE_COOLDOWN")
 	end,
 	anticipate = [[
-		local start, duration, enable = c.Item:GetCooldown()
-		VALUE = (enable == 1 or enable == true) and duration and start + (duration - c.Level) or huge
+		local start, duration, enable, modRate = c.Item:GetCooldown()
+		VALUE = (enable == 1 or enable == true) and duration and start + (duration - c.Level*(modRate or 1)) or huge
 	]],
 })
 ConditionCategory:RegisterCondition(12,	 "ITEMCDCOMP", {

@@ -26,6 +26,7 @@ local GetItemInfo = C_Item and C_Item.GetItemInfo or GetItemInfo
 local IsEquippedItem = C_Item and C_Item.IsEquippedItem or IsEquippedItem
 local GetItemCount = C_Item and C_Item.GetItemCount or GetItemCount
 local GetItemIcon = C_Item and C_Item.GetItemIconByID or GetItemIcon
+
 local IsItemInRange = C_Item and C_Item.IsItemInRange or IsItemInRange
 if TMW.wowMajor >= 10 or TMW.isForever then
 	-- Protected in combat unless the unit is an enemy. Callers treat nil as in range.
@@ -37,7 +38,20 @@ if TMW.wowMajor >= 10 or TMW.isForever then
 		return IsItemInRange_old(item, unit)
 	end
 end
+
 local GetItemCooldown = (C_Item and C_Item.GetItemCooldown) or (C_Container and C_Container.GetItemCooldown) or GetItemCooldown
+if C_Spell and C_Spell.GetItemCooldown then
+	local C_Spell_GetItemCooldown = C_Spell.GetItemCooldown
+	GetItemCooldown = function(itemID)
+		local info = C_Spell_GetItemCooldown(itemID)
+		if not info then return 0, 0, 0 end
+		-- Some callers only check enable against 0, as the older APIs returned it.
+		return info.startTime, info.duration, info.isEnabled and 1 or 0, info.modRate
+	end
+end
+-- Returns start, duration, enable, modRate. modRate is nil on clients without C_Spell.GetItemCooldown.
+TMW.GetItemCooldown = GetItemCooldown
+
 local GetItemSpell = C_Item and C_Item.GetItemSpell or GetItemSpell
 
 local INVSLOT_LAST_EQUIPPED = INVSLOT_LAST_EQUIPPED
@@ -160,20 +174,20 @@ function Item:GetName()
 end
 -- These two functions give the remaining cooldown time for an item.
 function Item:GetCooldownDuration()
-	local start, duration, enable = self:GetCooldown()
+	local start, duration, enable, modRate = self:GetCooldown()
 	if enable == 0 then
 		return math.huge
 	elseif duration then
-		return (duration == 0 and 0) or (duration - (TMW.time - start))
+		return (duration == 0 and 0) or ((duration - (TMW.time - start)) / (modRate or 1))
 	end
 	return 0
 end
 function Item:GetCooldownDurationNoGCD()
-	local start, duration, enable = self:GetCooldown()
+	local start, duration, enable, modRate = self:GetCooldown()
 	if enable == 0 then
 		return math.huge
 	elseif duration then
-		return ((duration == 0 or TMW.OnGCD(duration)) and 0) or (duration - (TMW.time - start))
+		return ((duration == 0 or TMW.OnGCD(duration)) and 0) or ((duration - (TMW.time - start)) / (modRate or 1))
 	end
 	return 0
 end
